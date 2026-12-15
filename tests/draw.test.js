@@ -78,8 +78,8 @@ console.log("✓ 資料檢查（81 張 = 24 萌可 + 5 公主 + 52 劇照）");
 {
   const STILL_BLURB = /^第(\d+)集〈([^〉]+)〉$/;
   const allStills = DATA.items.filter((i) => i.type === "still");
-  eq(allStills.length, 208, "四季風照共 208 張");
-  ["s1", "s2", "s3", "s4"].forEach((sid) => {
+  eq(allStills.length, 260, "五季劇照共 260 張");
+  ["s1", "s2", "s3", "s4", "s5"].forEach((sid) => {
     eq(allStills.filter((s) => s.season === sid).length, 52, sid + " 劇照 52 張");
   });
   const unparsed = [];
@@ -1222,7 +1222,7 @@ console.log("✓ 日子與時段");
   "img/s4/12_shishang.jpg": "e146313630bcefe11fc470f1f80f0d838af7bae370d44fb671bee6c2ceb95b50"
 };
 
-  eq(DATA.version, "v24", "data.js 版本 v24");
+  eq(DATA.version, "v25", "data.js 版本 v25");
   eq(S4.id, "s4");
   eq(S4.name, "魔法鑰匙");
   ok(S4.open === true, "第四季 open");
@@ -1329,7 +1329,7 @@ console.log("✓ 日子與時段");
   const sw = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
   ok(/\(self\.MOMOKE_DATA\.items \|\| \[\]\)/.test(sw), "卡片圖由 sw.js 跟 data.js 快取");
   ok(/s\.music\[k\]\.src/.test(sw), "季節音樂由 sw.js 快取");
-  eq((/var VERSION = "(v\d+)"/.exec(sw) || [])[1], "v24", "sw.js VERSION v24");
+  eq((/var VERSION = "(v\d+)"/.exec(sw) || [])[1], "v25", "sw.js VERSION v25");
 
   const priorSeasons = () => DATA.items.filter((it) => it.season === "s1" || it.season === "s2" || it.season === "s3");
   const baseS3 = () => {
@@ -1456,8 +1456,8 @@ console.log("✓ 日子與時段");
       ok(seq.length <= S4TOTAL, "不可多於 79 張");
     }
     checkS4(seq, "模擬 " + run);
-    eq(L.drawNext(st, R), null, "四季集齊後不再抽");
-    eq(L.currentSeasonId(st), null, "四季集齊後沒有下一季");
+    eq(L.drawNext(st, R), "s5-m-00", "第四季集齊後進入第五季愛心萌可");
+    eq(L.currentSeasonId(st), "s5", "第四季集齊後進入第五季");
     EARLY.forEach((id) => { earlyPos += seq.indexOf(id) + 1; earlyN++; });
     const lastEarly = Math.max.apply(null, EARLY.map((id) => seq.indexOf(id)));
     if (seq.slice(0, lastEarly).some((id) => L.byId[id].type === "still")) stillBefore++;
@@ -1565,6 +1565,329 @@ console.log("✓ 日子與時段");
   eq(L.season("s4").transform, undefined);
   eq(L.season("s4").first[0], "s4-m-00");
   eq(L.drawNext(s3done, rng(13)), "s4-m-00", "第四季解鎖後第一次刷牙抽愛心萌可");
-  console.log("✓ 解鎖：S1 仍贈幸福萌可並沿用變成文案；S2／S3 只開放下一季，不贈卡、不變身，下一抽仍是該季愛心萌可");
+
+  const s4done = L.emptyState();
+  DATA.items.filter((it) => ["s1", "s2", "s3", "s4"].includes(it.season)).forEach((it) => s4done.collected.push({ id: it.id, t: 0, d: null, s: null }));
+  eq(L.applyUnlocks(s4done, T("2027-06-01T08:00")).length, 0);
+  ok(L.seasonUnlocked(s4done, "s5"));
+  eq(L.collectedIn(s4done, "s5").length, 0, "第五季 0/79");
+  ok(!L.collectedSet(s4done)["s5-m-00"]);
+  eq(L.pendingNews(s4done), null);
+  eq(L.season("s5").transform, undefined);
+  eq(L.season("s5").first[0], "s5-m-00");
+  eq(L.drawNext(s4done, rng(14)), "s5-m-00", "第五季解鎖後第一次刷牙抽愛心萌可");
+  console.log("✓ 解鎖：S1 仍贈幸福萌可並沿用變成文案；S2／S3／S4 只開放下一季，不贈卡、不變身，下一抽仍是該季愛心萌可");
+}
+
+// ---- 第五季《魔法甜心》（79 張 = 22 萌可 + 5 公主 + 52 劇照）＋多曲早／晚輪播＋主頁吉祥物＋資源／SW 完整性 ----
+{
+  const vm = require("vm");
+  const s5 = DATA.items.filter((i) => i.season === "s5");
+  const S5 = L.season("s5") || {};
+  const S5TOTAL = 79, S5FINAL = "s5-m-06";
+  const EARLY = ["s5-m-01", "s5-m-02", "s5-m-03"];
+  const SINGLE_PAIRS = { "s5-m-00": "s5-p-01", "s5-m-01": "s5-p-02", "s5-m-02": "s5-p-03", "s5-m-03": "s5-p-04" };
+  const LEGENDS = ["s5-m-04", "s5-m-05"];
+  const RAINBOW = "s5-p-05";
+
+  eq(S5.id, "s5");
+  eq(S5.name, "魔法甜心");
+  ok(S5.open === true, "第五季 open");
+  eq(S5.total, S5TOTAL);
+  eq(S5.first && S5.first.length, 1);
+  eq(S5.first && S5.first[0], "s5-m-00");
+  eq(S5.earlyWindow, 24);
+  eq(S5.finalItem, S5FINAL);
+  eq(S5.completeTitle, "恭喜集齊魔法甜心！");
+  eq(S5.lockedText, "魔法甜心 敬請期待");
+  eq(S5.transform, undefined, "第五季沒有變身贈卡");
+  ok(S5.music && Array.isArray(S5.music.tracks) && S5.music.tracks.length === 4, "第五季 4 首輪播曲");
+  assert.deepStrictEqual(S5.music.tracks.map((t) => t.src), [
+    "audio/s5_op.m4a", "audio/s5_ed.m4a", "audio/s5_dessert_song.m4a", "audio/s5_haiqiu.m4a"
+  ]);
+  assert.deepStrictEqual(S5.music.tracks.map((t) => t.title), [
+    "魔法甜心主題曲", "魔法甜心片尾曲", "甜點萌可之歌", "海秋歌"
+  ]);
+
+  // 79 張卡組檢查（22 萌可 + 5 公主 + 52 劇照）
+  eq(s5.length, S5TOTAL, "第五季 79 張");
+  const ms = s5.filter((i) => i.type === "momoke");
+  const ps = s5.filter((i) => i.type === "princess");
+  const stl = s5.filter((i) => i.type === "still");
+  eq(ms.length, 22, "22 萌可");
+  eq(ps.length, 5, "5 公主");
+  eq(stl.length, 52, "52 劇照");
+  eq(ms.filter((m) => m.category === "royal").length, 4, "4 皇室萌可");
+  eq(ms.filter((m) => m.category === "legend").length, 2, "2 傳奇萌可");
+  eq(ms.filter((m) => m.category === "villain").length, 1, "1 反派萌可");
+  eq(ms.filter((m) => m.category === "dessert").length, 15, "15 甜心萌可");
+  eq(L.byId[S5FINAL].name, "泡泡萌可");
+  eq(L.byId[S5FINAL].category, "villain");
+  Object.entries(SINGLE_PAIRS).forEach(([r, p]) => {
+    eq(L.byId[r].category, "royal");
+    eq(L.byId[r].princess, p);
+    eq(L.byId[p].royal, r);
+  });
+  assert.deepStrictEqual(L.byId[RAINBOW].royals, LEGENDS, "夢幻彩虹公主對應甜甜＋酸酸");
+  ok(!L.byId[RAINBOW].royal, "夢幻彩虹公主沒有單一 royal");
+
+  // 書面語繁體中文檢查（無常見簡體錯字與「松餅／餅干」誤用）
+  const SIMP_RE = /[爱乐绵软闪华龙饼冻圣节单纯装饰亲齐变话卫护满丽欢闹传气颜层叠盘车点头发关国们这个为与说对时会来无种夹着]|松餅|松松|餅干/;
+  s5.forEach((it) => {
+    const txt = (it.name || "") + (it.blurb || "") + (it.intro || "");
+    ok(!SIMP_RE.test(txt), "第五季無簡體字 " + it.id + ": " + txt);
+    ok((it.blurb || "").length > 0, "blurb 非空 " + it.id);
+  });
+
+  // 劇照兩行標題（含第 11 集「鬆餅萌可」）
+  const efiles5 = [];
+  for (let e = 1; e <= 26; e++) for (const ab of ["a", "b"]) efiles5.push(`ep${String(e).padStart(2, "0")}_${ab}.jpg`);
+  assert.deepStrictEqual(stl.map((x) => path.basename(x.img)), efiles5, "第五季劇照次序");
+  eq(L.stillGridCaption(L.byId["s5-still-ep11a"]), "第 11 集", "S5 第 11 集格子");
+  eq(L.stillCaption(L.byId["s5-still-ep11a"]), "第 11 集\n〈一層一層疊起來，鬆餅萌可〉", "S5 第 11 集鬆餅萌可");
+  eq(L.stillCaption(L.byId["s5-still-ep11b"]), "第 11 集\n〈一層一層疊起來，鬆餅萌可〉", "S5 第 11 集 b 鬆餅萌可");
+  eq(L.stillCaption(L.byId["s5-still-ep26a"]), "第 26 集\n〈同心協力！夢幻彩虹公主〉", "S5 第 26 集");
+
+  // 圖片尺寸檢查：角色與公主 1080×1080，劇照 1280×720
+  function jpegSize5(file) {
+    const b = fs.readFileSync(file);
+    let i = 2;
+    while (i < b.length - 8) {
+      if (b[i] !== 0xFF) { i++; continue; }
+      const marker = b[i + 1];
+      if (marker === 0xC0 || marker === 0xC1 || marker === 0xC2) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+      if (marker === 0xD8 || marker === 0xD9 || (marker >= 0xD0 && marker <= 0xD7)) { i += 2; continue; }
+      i += 2 + b.readUInt16BE(i + 2);
+    }
+    throw new Error("不是 JPEG " + file);
+  }
+  s5.forEach((it) => {
+    const abs = path.join(__dirname, "..", it.img);
+    ok(fs.existsSync(abs) && fs.statSync(abs).size > 0, "第五季圖片存在且非空 " + it.img);
+    const wh = jpegSize5(abs);
+    if (it.type === "still") { eq(wh.w, 1280, it.img); eq(wh.h, 720, it.img); }
+    else { eq(wh.w, 1080, it.img); eq(wh.h, 1080, it.img); }
+  });
+
+  // S4 集齊後解鎖 S5（0/79，不變身、不贈卡）
+  const baseS4 = () => {
+    const st = L.emptyState();
+    DATA.items.filter((it) => ["s1", "s2", "s3", "s4"].includes(it.season)).forEach((it) => st.collected.push({ id: it.id, t: 0, d: "2027-06-01", s: null }));
+    return st;
+  };
+  {
+    const st = baseS4();
+    st.collected = st.collected.filter((c) => c.id !== "s4-m-20");
+    eq(L.collectedIn(st, "s4").length, 78);
+    ok(!L.seasonUnlocked(st, "s5"), "78/79：第五季未開放");
+    eq(L.albumSeasonOpen(st, "s5", false), false);
+    const r = L.recordBrush(st, T("2027-06-02T08:00"), T("2027-06-02T08:02"), rng(31));
+    eq(r.kind, "capture"); eq(r.item.id, "s4-m-20"); eq(r.number, 79); eq(r.seasonComplete, "s4");
+    eq(r.unlock, null, "集齊第四季不變身、不贈卡");
+    ok(L.seasonUnlocked(st, "s5"), "集齊第四季後開放第五季");
+    eq(L.collectedIn(st, "s5").length, 0, "第五季從 0/79 開始");
+    eq(L.pendingNews(st), null);
+    eq(L.displaySeasonId(st), "s5"); eq(L.currentSeasonId(st), "s5");
+    eq(L.planBrush(st, T("2027-06-02T20:00"), rng(32)).id, "s5-m-00", "下一次刷牙抽第五季愛心萌可");
+  }
+
+  // drawNextS5 模擬（2000 次＋極端亂數）
+  const earlyIds5 = new Set(["s5-m-00", "s5-p-01"].concat(EARLY, EARLY.map((id) => SINGLE_PAIRS[id])));
+  const checkS5 = (seq, label) => {
+    eq(seq.length, S5TOTAL, label + " 共 79 張");
+    eq(new Set(seq).size, S5TOTAL, label + " 不重複");
+    eq(seq[0], "s5-m-00", label + " 第 1 張愛心萌可");
+    eq(seq[1], "s5-p-01", label + " 第 2 張甜心公主");
+    eq(seq[S5TOTAL - 1], S5FINAL, label + " 第 79 張泡泡萌可");
+    ok(seq.every((x) => L.byId[x].season === "s5"), label + " 只有第五季");
+    Object.entries(SINGLE_PAIRS).forEach(([r, p]) => {
+      eq(seq[seq.indexOf(r) + 1], p, label + " " + L.byId[r].name + " 之後緊接公主");
+    });
+    for (let i = 0; i < S5.earlyWindow; i++) {
+      const it = L.byId[seq[i]];
+      ok(it.type === "still" || earlyIds5.has(seq[i]), label + " 窗口內 @" + i + " 是 " + seq[i]);
+    }
+    EARLY.forEach((id) => ok(seq.indexOf(SINGLE_PAIRS[id]) < S5.earlyWindow, label + " " + L.byId[id].name + " 公主在 24 張內"));
+    const iSweet = seq.indexOf("s5-m-04"), iTangy = seq.indexOf("s5-m-05"), iRain = seq.indexOf(RAINBOW);
+    ok(iSweet >= S5.earlyWindow, label + " 甜甜在窗口之後");
+    ok(iTangy >= S5.earlyWindow, label + " 酸酸在窗口之後");
+    eq(iRain, Math.max(iSweet, iTangy) + 1, label + " 甜甜與酸酸皆齊後下一張緊接夢幻彩虹公主");
+    ok(iRain < S5TOTAL - 1, label + " 夢幻彩虹公主在泡泡之前");
+    s5.filter((i) => i.category === "dessert").forEach((i) => ok(seq.indexOf(i.id) >= S5.earlyWindow, label + " " + i.name + " 在窗口之後"));
+  };
+
+  let sweetFirst = 0, tangyFirst = 0, earlyPos5 = 0, earlyN5 = 0;
+  for (let run = 0; run < 2000; run++) {
+    const R = rng(950000 + run);
+    const st = baseS4();
+    const seq = [];
+    let id;
+    while (L.collectedIn(st, "s5").length < S5TOTAL && (id = L.drawNext(st, R))) {
+      st.collected.push({ id, t: 0, d: null, s: null });
+      seq.push(id);
+      st.pending = null;
+      ok(seq.length <= S5TOTAL, "不可多於 79 張");
+    }
+    checkS5(seq, "S5模擬 " + run);
+    eq(L.drawNext(st, R), null, "五季全集齊後不再抽");
+    eq(L.currentSeasonId(st), null, "五季全集齊後無下一季");
+    if (seq.indexOf("s5-m-04") < seq.indexOf("s5-m-05")) sweetFirst++; else tangyFirst++;
+    EARLY.forEach((eid) => { earlyPos5 += seq.indexOf(eid) + 1; earlyN5++; });
+    if (run === 0) {
+      const seq2 = [], R2 = rng(950000);
+      for (let x; (x = L.drawNextS5(seq2, R2));) seq2.push(x);
+      assert.deepStrictEqual(seq2, seq, "drawNextS5 與 drawNext 同一序列");
+    }
+  }
+  ok(sweetFirst > 500 && tangyFirst > 500, "甜甜與酸酸兩種先後順序均出現並皆觸發夢幻彩虹公主");
+  ok(earlyPos5 / earlyN5 < 14, "綿綿／軟軟／閃閃平均偏早 (" + (earlyPos5 / earlyN5).toFixed(1) + ")");
+  for (const fixed of [0, 0.999999, 0.5]) {
+    const seq = [];
+    for (let id; (id = L.drawNextS5(seq, () => fixed));) seq.push(id);
+    checkS5(seq, "S5固定亂數 " + fixed);
+  }
+
+  // songFor 多曲早／晚依序輪播＋跨午夜不換歌＋節日覆寫
+  {
+    const st5 = baseS4();
+    const tracks = S5.music.tracks.map((t) => t.src);
+    const slots = [
+      T("2026-10-20T08:00"), // Day 1 早
+      T("2026-10-20T20:00"), // Day 1 晚
+      T("2026-10-21T08:00"), // Day 2 早
+      T("2026-10-21T20:00"), // Day 2 晚
+      T("2026-10-22T08:00")  // Day 3 早（回到第 1 首）
+    ];
+    const picked = slots.map((ts) => {
+      const h = L.songFor(st5, "home", ts);
+      const o = L.songFor(st5, "op", ts);
+      const d = L.songFor(st5, null, ts);
+      eq(h.season, "s5"); eq(o.season, "s5");
+      eq(h.src, o.src, "同一時段 home 與 op 完全一致");
+      eq(d.src, o.src, "同一時段預設與 op 完全一致");
+      eq(h.title, o.title, "同一時段曲名一致");
+      return h.src;
+    });
+    eq(new Set(picked.slice(0, 4)).size, 4, "連續 4 個早／晚時段依序播遍 4 首歌");
+    eq(picked[4], picked[0], "第 5 個時段循環回到第 1 首");
+    for (let i = 0; i < 4; i++) {
+      const curIdx = tracks.indexOf(picked[i]);
+      const nxtIdx = tracks.indexOf(picked[i + 1]);
+      eq(nxtIdx, (curIdx + 1) % tracks.length, "相鄰時段依 tracks 陣列順序前進 1 首");
+    }
+    // 早段邊界 04:00–15:59、晚段 16:00–03:59（跨午夜不換歌）
+    eq(L.songFor(st5, "op", T("2026-10-20T04:00")).src, L.songFor(st5, "op", T("2026-10-20T15:59")).src, "04:00 與 15:59 同屬早段");
+    ok(L.songFor(st5, "op", T("2026-10-20T15:59")).src !== L.songFor(st5, "op", T("2026-10-20T16:00")).src, "16:00 切換至晚段");
+    const late1 = L.songFor(st5, "op", T("2026-10-20T23:55")).src;
+    const late2 = L.songFor(st5, "op", T("2026-10-21T00:10")).src;
+    const late3 = L.songFor(st5, "op", T("2026-10-21T03:59")).src;
+    const nextM = L.songFor(st5, "op", T("2026-10-21T04:00")).src;
+    eq(late1, late2, "跨午夜 23:55 與 00:10 同屬同一晚段不換歌");
+    eq(late1, late3, "凌晨 03:59 仍屬前一晚段不換歌");
+    eq(tracks.indexOf(nextM), (tracks.indexOf(late1) + 1) % tracks.length, "04:00 進入新一日早段換下一首");
+
+    // 五季全部集齊後仍輪播第五季多曲
+    const stAll = baseS4();
+    s5.forEach((it) => stAll.collected.push({ id: it.id, t: 0, d: null, s: null }));
+    eq(L.currentSeasonId(stAll), null);
+    eq(L.songFor(stAll, "home", slots[0]).src, picked[0], "五季集齊後首頁仍輪播 S5");
+    eq(L.songFor(stAll, "op", slots[1]).src, picked[1], "五季集齊後刷牙仍輪播 S5");
+
+    // 節日覆寫在 S5 進度下仍優先
+    const hw = Date.UTC(2026, 9, 29, 4);
+    eq(L.songFor(st5, "home", hw).src, "audio/halloween.m4a", "萬聖節優先覆寫 S5 首頁歌");
+    eq(L.songFor(st5, "op", hw).src, "audio/halloween.m4a", "萬聖節優先覆寫 S5 刷牙歌");
+    const xm = Date.UTC(2026, 11, 25, 0); // 12/25 08:00 HKT -> secret_christmas
+    eq(L.songFor(st5, "home", xm).src, "audio/christmas/secret_christmas.m4a", "聖誕優先覆寫 S5 首頁歌");
+    eq(L.songFor(st5, "op", xm).src, "audio/christmas/secret_christmas.m4a", "聖誕優先覆寫 S5 刷牙歌");
+  }
+
+  // mascotFor：S1–S5 各季切換＋萬聖節／聖誕優先覆寫
+  {
+    const plain = Date.UTC(2026, 9, 23, 4); // 非節日
+    const hw = Date.UTC(2026, 9, 30, 4);    // 萬聖節
+    const xm = Date.UTC(2026, 11, 25, 0);   // 聖誕 12/25 morning -> secret_christmas
+    const makeUpTo = (seasons) => {
+      const st = L.emptyState();
+      DATA.items.filter((it) => seasons.includes(it.season)).forEach((it) => st.collected.push({ id: it.id, t: 0, d: null, s: null }));
+      return st;
+    };
+    const stS1 = L.emptyState();
+    const stS2 = makeUpTo(["s1"]);
+    const stS3 = makeUpTo(["s1", "s2"]);
+    const stS4 = makeUpTo(["s1", "s2", "s3"]);
+    const stS5 = makeUpTo(["s1", "s2", "s3", "s4"]);
+    const stDone = makeUpTo(["s1", "s2", "s3", "s4", "s5"]);
+
+    eq(L.mascotFor(stS1, plain).src, "img/s1/01_aixin.jpg", "S1 吉祥物");
+    eq(L.mascotFor(stS2, plain).src, "img/s2/01_xingfu_v2.jpg", "S2 吉祥物");
+    eq(L.mascotFor(stS3, plain).src, "img/s3_gem/00_aixin_gem.jpg", "S3 吉祥物");
+    eq(L.mascotFor(stS4, plain).src, "img/s4/00_aixin_s3.jpg", "S4 吉祥物");
+    eq(L.mascotFor(stS5, plain).src, "img/s5/00_aixin.jpg", "S5 吉祥物");
+    eq(L.mascotFor(stDone, plain).src, "img/s5/00_aixin.jpg", "五季集齊後維持 S5 吉祥物");
+    [stS1, stS2, stS3, stS4, stS5, stDone].forEach((st, idx) => {
+      eq(L.mascotFor(st, hw).src, "img/halloween/album_cover.jpg", "萬聖節優先覆寫吉祥物 #" + idx);
+      eq(L.mascotFor(st, xm).src, "img/christmas/secret_christmas_cover.jpg", "聖誕優先覆寫吉祥物 #" + idx);
+    });
+  }
+
+  // ?uat=1 預覽 5 季全開且不改收集進度
+  {
+    const st = L.emptyState();
+    const before = JSON.stringify(st);
+    ["s1", "s2", "s3", "s4", "s5"].forEach((sid) => eq(L.albumSeasonOpen(st, sid, true), true, "?uat=1 開放 " + sid));
+    eq(L.albumSeasonOpen(st, "s5", false), false, "非預覽時 S5 未開放");
+    const pv = L.albumView(st, "s5", true);
+    eq(pv.open, true); eq(pv.items.length, 79);
+    ok(pv.items.every((row) => row.revealed && !row.collected), "預覽全部可見且未寫入收集");
+    eq(JSON.stringify(st), before, "?uat=1 不改 state");
+  }
+
+  // 全站資源檔案存在＋非空，以及 sw.js 預快取清單完整涵蓋 S5 圖片、吉祥物與 4 首音檔
+  {
+    const rootDir = path.join(__dirname, "..");
+    const allAssets = new Set();
+    DATA.items.forEach((it) => { if (it.img) allAssets.add(it.img); });
+    DATA.seasons.forEach((s) => {
+      if (s.mascot && s.mascot.src) allAssets.add(s.mascot.src);
+      if (s.music) {
+        if (s.music.op && s.music.op.src) allAssets.add(s.music.op.src);
+        if (s.music.home && s.music.home.src) allAssets.add(s.music.home.src);
+        if (Array.isArray(s.music.tracks)) s.music.tracks.forEach((t) => { if (t && t.src) allAssets.add(t.src); });
+      }
+    });
+    if (DATA.halloween) {
+      if (DATA.halloween.music) allAssets.add(DATA.halloween.music.src);
+      if (DATA.halloween.mascot) allAssets.add(DATA.halloween.mascot.src);
+    }
+    if (DATA.christmas && DATA.christmas.tracks) {
+      Object.values(DATA.christmas.tracks).forEach((t) => {
+        if (t.music) allAssets.add(t.music.src);
+        if (t.mascot) allAssets.add(t.mascot.src);
+      });
+    }
+    allAssets.forEach((rel) => {
+      const abs = path.join(rootDir, rel);
+      ok(fs.existsSync(abs) && fs.statSync(abs).size > 0, "資源存在且非空 " + rel);
+    });
+
+    // 在沙盒載入 sw.js，檢驗實際組出的 IMAGES 與 MUSIC 清單
+    const swCode = fs.readFileSync(path.join(rootDir, "sw.js"), "utf8");
+    const sandbox = {
+      self: { MOMOKE_DATA: DATA, addEventListener: () => {} },
+      importScripts: () => {},
+      caches: {},
+      location: { origin: "https://example.com" }
+    };
+    vm.runInNewContext(swCode + "\n;self.__EXP = { VERSION, IMAGES, MUSIC };", sandbox);
+    const { VERSION, IMAGES, MUSIC } = sandbox.self.__EXP;
+    eq(VERSION, DATA.version, "sw.js VERSION === data.js version");
+    eq(new Set(IMAGES).size, IMAGES.length, "sw.js IMAGES 無重複");
+    eq(new Set(MUSIC).size, MUSIC.length, "sw.js MUSIC 無重複");
+    s5.forEach((it) => ok(IMAGES.includes(it.img), "sw.js 快取 S5 圖片 " + it.img));
+    DATA.seasons.forEach((s) => ok(IMAGES.includes(s.mascot.src), "sw.js 快取吉祥物 " + s.mascot.src));
+    S5.music.tracks.forEach((t) => ok(MUSIC.includes(t.src), "sw.js 快取 S5 音檔 " + t.src));
+  }
+  console.log("✓ 第五季《魔法甜心》：79 張、雙傳奇合體夢幻彩虹公主、泡泡最後、多曲早／晚輪播、S1–S5 吉祥物切換、?uat=1 五季全開、全站資源與 SW 快取完整");
 }
 console.log(`全部測試通過（${checks} 項斷言）`);

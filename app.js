@@ -7,7 +7,7 @@
   var ZONES = ["上排左邊", "上排右邊", "下排左邊", "下排右邊"];
   var CHEERS = ["加油！", "刷得真好！", "慢慢刷乾淨！", "快完成了！"];
   var WEEKDAYS = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
-  var TYPE_LABEL = { royal: "皇室萌可", magic: "魔方萌可", gem: "寶石萌可", key: "鑰匙萌可", villain: "反派萌可", princess: "公主", still: "劇照" };
+  var TYPE_LABEL = { royal: "皇室萌可", magic: "魔方萌可", gem: "寶石萌可", key: "鑰匙萌可", dessert: "甜心萌可", legend: "傳奇萌可", villain: "反派萌可", princess: "公主", still: "劇照" };
 
   // ---------- 測試用隱藏參數（只在 ?test=1 時生效，介面不會顯示） ----------
   var params = new URLSearchParams(location.search);
@@ -138,24 +138,12 @@
     $("home-label").textContent = sid === "s1" ? "已收集" : seasonName(sid) + " 已收集";
     $("home-count").textContent = n + " / " + total;
     $("home-bar").style.width = (100 * n / total) + "%";
-    // 季節覆寫主頁吉祥物（維持既有圓形裁切 CSS）。
-    // 聖誕（HK 12/12–12/27）：該早／晚時段曲目的封面。萬聖節（HK 10/28–10/31）：官方專輯封面。其他日子還原愛心萌可。
+    // 主頁吉祥物（維持既有圓形裁切 CSS）：聖誕／萬聖節優先覆寫，其餘依目前季度切換。
     var mascotImg = document.querySelector("#screen-home .mascot img");
     if (mascotImg) {
-      var defSrc = "img/s1/01_aixin.jpg", defAlt = "愛心萌可", pick = null;
-      if (L.isChristmas(ts)) {
-        var xmPick = L.christmasFor(ts);
-        if (xmPick && xmPick.mascot && xmPick.mascot.src) pick = xmPick.mascot;
-      } else if (L.isHalloween(ts)) {
-        var hw = DATA.halloween;
-        if (hw && hw.mascot && hw.mascot.src) pick = hw.mascot;
-      }
-      var src = pick ? pick.src : defSrc;
-      var alt = pick ? (pick.alt || defAlt) : defAlt;
-      if (mascotImg.getAttribute("src") !== src) {
-        mascotImg.src = src;
-        mascotImg.alt = alt;
-      }
+      var pick = L.mascotFor(state, ts);
+      if (mascotImg.getAttribute("src") !== pick.src) mascotImg.src = pick.src;
+      mascotImg.alt = pick.alt;
     }
     homeMusic();
   }
@@ -1184,7 +1172,7 @@
     var on = settings.music, sg = L.songFor(state, null, now());
     $("toggle-music").setAttribute("aria-checked", on ? "true" : "false");
     $("toggle-music-text").textContent = on ? "開" : "關";
-    $("music-note").textContent = on ? "刷牙時會播放主題曲" + (sg && sg.title ? "《" + sg.title + "》" : "") + "（預備倒數時已經開始），刷牙最後三秒慢慢變小聲。"
+    $("music-note").textContent = on ? "刷牙時會播放" + (sg && sg.title ? "《" + sg.title + "》" : "主題曲") + "（預備倒數時已經開始），刷牙最後三秒慢慢變小聲。"
                                      : "刷牙時不播放音樂（仍有提示音）。";
   }
   function renderHomeMusicToggle() {
