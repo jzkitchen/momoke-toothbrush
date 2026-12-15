@@ -1,7 +1,7 @@
 /* 萌可刷牙 — Service Worker（離線快取）
  * 新增/更換任何檔案後，把 VERSION 加一（例如 "v10" → "v11"），並把 data.js 的 version 改成同一個數字，已安裝的 App 會在下次開啟時更新。
  */
-var VERSION = "v24"; // 必須和 data.js 的 version 相同（主頁底部顯示的版本；tests/draw.test.js 會檢查）
+var VERSION = "v25"; // 必須和 data.js 的 version 相同（主頁底部顯示的版本；tests/draw.test.js 會檢查）
 var CACHE = "momoke-brush-" + VERSION;
 importScripts("data.js");
 
@@ -20,24 +20,29 @@ var CORE = [
 ];
 // 所有卡片圖片由 data.js 自動列出（img 不是 null 的項目）
 var IMAGES = (self.MOMOKE_DATA.items || []).filter(function (i) { return i.img; }).map(function (i) { return i.img; });
-// 刷牙音樂和首頁音樂（data.js 各季的 music.op.src、music.home.src）
+function addUnique(list, src) { if (src && list.indexOf(src) < 0) list.push(src); }
+// 刷牙音樂、首頁音樂與各季吉祥物（data.js 各季的 music.op / music.home / music.tracks 與 mascot.src）
 var MUSIC = [];
 (self.MOMOKE_DATA.seasons || []).forEach(function (s) {
-  ["op", "home"].forEach(function (k) { if (s.music && s.music[k] && s.music[k].src) MUSIC.push(s.music[k].src); });
+  if (s.mascot && s.mascot.src) addUnique(IMAGES, s.mascot.src);
+  ["op", "home"].forEach(function (k) { if (s.music && s.music[k] && s.music[k].src) addUnique(MUSIC, s.music[k].src); });
+  if (s.music && Array.isArray(s.music.tracks)) {
+    s.music.tracks.forEach(function (t) { if (t && t.src) addUnique(MUSIC, t.src); });
+  }
 });
 // 萬聖節覆寫資源（每年 10/28–10/31，仍預先快取以便離線）
 var HW = self.MOMOKE_DATA.halloween;
 if (HW) {
-  if (HW.music && HW.music.src) MUSIC.push(HW.music.src);
-  if (HW.mascot && HW.mascot.src) IMAGES.push(HW.mascot.src);
+  if (HW.music && HW.music.src) addUnique(MUSIC, HW.music.src);
+  if (HW.mascot && HW.mascot.src) addUnique(IMAGES, HW.mascot.src);
 }
 // 聖誕覆寫資源（每年 12/12–12/27 的三首曲目與封面，仍預先快取以便離線）
 var XM = self.MOMOKE_DATA.christmas;
 if (XM && XM.tracks) {
   Object.keys(XM.tracks).forEach(function (id) {
     var t = XM.tracks[id];
-    if (t.music && t.music.src) MUSIC.push(t.music.src);
-    if (t.mascot && t.mascot.src) IMAGES.push(t.mascot.src);
+    if (t.music && t.music.src) addUnique(MUSIC, t.music.src);
+    if (t.mascot && t.mascot.src) addUnique(IMAGES, t.mascot.src);
   });
 }
 

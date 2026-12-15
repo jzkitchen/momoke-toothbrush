@@ -5,7 +5,8 @@
  * 第二季共 74 張：20 萌可 + 2 公主 + 52 劇照。第一季集齊後開放，鬧鬧萌可變成幸福萌可（第二季第 1 張，直接送）。
  * 第三季《閃亮寶石》共 76 張：20 萌可 + 4 公主 + 52 劇照。第二季集齊後開放，進度 0/76，不贈卡；第一次刷牙才抽愛心萌可。
  * 第四季《魔法鑰匙》共 79 張：21 萌可 + 6 公主 + 52 劇照。第三季集齊後開放，進度 0/79，不贈卡；第一次刷牙才抽愛心萌可。
- * 畫冊晶片標題（用戶確認）：s1 奇妙萌可、s2 奇妙萌可第二季、s3 閃亮寶石、s4 魔法鑰匙。
+ * 第五季《魔法甜心》共 79 張：22 萌可 + 5 公主 + 52 劇照。第四季集齊後開放，進度 0/79，不贈卡；第一次刷牙才抽愛心萌可。
+ * 畫冊晶片標題（用戶確認）：s1 奇妙萌可、s2 奇妙萌可第二季、s3 閃亮寶石、s4 魔法鑰匙、s5 魔法甜心。
  * 要更換圖片：
  *   1. 把圖片放進 img/s1/、img/princess/ 或 img/stills/（檔名見 README.md）
  *   2. 在下面對應項目設定 img（例如 "img/stills/ep01_a.jpg"）；沒有圖片時為 null
@@ -16,9 +17,9 @@
  *   id       唯一代號（不可更改，已收集的紀錄靠它對應）
  *   season   "s1" / "s2" …
  *   type     "momoke" | "princess" | "still"   → 畫冊分頁：萌可 / 公主 / 劇照
- *   category （只限萌可）"royal" 皇室萌可 | "magic" 魔方萌可 | "gem" 寶石萌可 | "key" 鑰匙萌可 | "villain" 反派萌可
+ *   category （只限萌可）"royal" 皇室萌可 | "magic" 魔方萌可 | "gem" 寶石萌可 | "key" 鑰匙萌可 | "dessert" 甜心萌可 | "legend" 傳奇萌可 | "villain" 反派萌可
  *   princess （只限皇室萌可）對應公主的 id
- *   royal    （只限公主）對應皇室萌可的 id
+ *   royal    （只限公主）對應單一皇室萌可的 id；royals（只限多搭檔合體公主）對應搭檔 id 陣列
  *   ep       （只限劇照）集數
  *   img      圖片路徑（相對於 index.html），沒有圖片時為 null
  *   name     顯示名稱
@@ -29,7 +30,7 @@
 (function (root) {
   var DATA = {
     // App 版本（主頁底部的小字）。每次更新時，這裡和 sw.js 的 VERSION 一起加一（兩者必須相同，tests/draw.test.js 會檢查）
-    version: "v24",
+    version: "v25",
 
     // 萬聖節期間覆寫（每年 10 月 28–31 日，以 Asia/Hong_Kong 日曆判斷；見 logic.js isHalloween / songFor）：
     // 首頁吉祥物改官方專輯封面；首頁音樂與刷牙音樂都改播萬聖節歌。其他日子不變。
@@ -103,6 +104,7 @@
         first: ["s1-m-01", "s1-p-01"],   // 第 1、2 次捕捉固定
         finalItem: "s1-m-24",            // 最後一張（第 81 張）：鬧鬧萌可
         completeTitle: "恭喜集齊奇妙萌可！",
+        mascot: { src: "img/s1/01_aixin.jpg", alt: "愛心萌可" },
         // 音樂（檔案會自動加入離線快取 sw.js）：
         //   op   刷牙音樂：這一季的主題曲（片頭曲，有人聲），刷牙時循環播放
         //   home 首頁音樂：主題曲的純音樂版（沒有人聲），主頁小聲循環播放；沒有 home 時主頁改播這一季的 op
@@ -125,6 +127,7 @@
         completeTitle: "恭喜集齊奇妙萌可第二季！",
         lockedText: "奇妙萌可第二季 敬請期待", // 第一季未集齊時，畫冊的第二季分頁顯示這句
         transform: { from: "s1-m-24", to: "s2-m-01" },
+        mascot: { src: "img/s2/01_xingfu_v2.jpg", alt: "幸福萌可" },
         // 第二季的主題曲未有檔案：未有歌的季度會沿用最近一季的歌（logic.js songFor）。之後加入：放進 audio/（例如 audio/s2_op.m4a），改成
         //   music: { op: { src: "audio/s2_op.m4a", type: "audio/mp4", title: "歌名", duration: 秒數 },
         //            home: { src: "audio/s2_home.m4a", type: "audio/mp4", title: "歌名", instrumental: true, duration: 秒數 } }  // home 可省略
@@ -144,6 +147,7 @@
         finalItem: "s3-m-20",            // 最後一張（第 76 張）：奉獻萌可
         completeTitle: "恭喜集齊閃亮寶石！",
         lockedText: "閃亮寶石 敬請期待",   // 第二季未集齊時，畫冊的第三季選項顯示這句
+        mascot: { src: "img/s3_gem/00_aixin_gem.jpg", alt: "愛心萌可（閃亮寶石）" },
         // 刷牙播片頭曲（有人聲）；首頁播片尾曲純音樂（短循環）。萬聖節與聖誕期間仍由 logic.js songFor 覆寫。
         music: {
           op: { src: "audio/s3_gem_op.m4a", type: "audio/mp4", title: "閃亮寶石", duration: 55.8 },
@@ -165,10 +169,36 @@
         finalItem: "s4-m-20",            // 最後一張（第 79 張）：奉獻萌可
         completeTitle: "恭喜集齊魔法鑰匙！",
         lockedText: "魔法鑰匙 敬請期待",   // 第三季未集齊時，畫冊的第四季選項顯示這句
+        mascot: { src: "img/s4/00_aixin_s3.jpg", alt: "愛心萌可（魔法鑰匙）" },
         // 刷牙播片頭曲（有人聲）；首頁播片尾曲純音樂（短循環）。萬聖節與聖誕期間仍由 logic.js songFor 覆寫。
         music: {
           op: { src: "audio/s4_op.m4a", type: "audio/mp4", title: "魔法鑰匙", duration: 57.934 },
           home: { src: "audio/s4_ed.m4a", type: "audio/mp4", title: "魔法鑰匙", instrumental: true, duration: 18.088 }
+        }
+      },
+      {
+        // 第五季《魔法甜心》：第四季集齊（79 張）後才開放（logic.js seasonUnlocked）。沒有 transform：不贈卡、不顯示「變成」。
+        // 畫冊從 0/79 開始。first：第一次刷牙才抽出愛心萌可；下一張依皇室→公主出甜心公主。
+        // 綿綿／軟軟／閃閃（early）偏早，並在 earlyWindow 張內連同公主出完；甜甜／酸酸與 15 隻甜心萌可留在窗口之後。
+        // 甜甜與酸酸兩位皆集齊時，下一張立即抽出夢幻彩虹公主；finalItem（泡泡萌可）放最後（第 79 張）。抽卡見 logic.js drawNextS5。
+        id: "s5",
+        name: "魔法甜心",
+        open: true,
+        total: 79,
+        first: ["s5-m-00"],
+        earlyWindow: 24,                 // 第 24 張前出完綿綿、軟軟、閃閃和棉花糖、果凍、冰淇淋公主
+        finalItem: "s5-m-06",            // 最後一張（第 79 張）：泡泡萌可
+        completeTitle: "恭喜集齊魔法甜心！",
+        lockedText: "魔法甜心 敬請期待",   // 第四季未集齊時，畫冊的第五季選項顯示這句
+        mascot: { src: "img/s5/00_aixin.jpg", alt: "愛心萌可（魔法甜心）" },
+        // 多曲早／晚依序輪播（見 logic.js songFor）；同一早／晚時段首頁與刷牙播同一首。萬聖節與聖誕期間仍優先覆寫。
+        music: {
+          tracks: [
+            { src: "audio/s5_op.m4a", type: "audio/mp4", title: "魔法甜心主題曲", duration: 84.1 },
+            { src: "audio/s5_ed.m4a", type: "audio/mp4", title: "魔法甜心片尾曲", duration: 76.4 },
+            { src: "audio/s5_dessert_song.m4a", type: "audio/mp4", title: "甜點萌可之歌", duration: 112.2 },
+            { src: "audio/s5_haiqiu.m4a", type: "audio/mp4", title: "海秋歌", duration: 87.1 }
+          ]
         }
       }
     ],
@@ -523,6 +553,91 @@
     { id: "s4-still-ep25b", season: "s4", type: "still", ep: 25, name: "危機一觸即發，秘鑰之境", img: "img/s4_stills/ep25_b.jpg", blurb: "第25集〈危機一觸即發，秘鑰之境〉", intro: "" },
     { id: "s4-still-ep26a", season: "s4", type: "still", ep: 26, name: "再見，鑰匙萌可", img: "img/s4_stills/ep26_a.jpg", blurb: "第26集〈再見，鑰匙萌可〉", intro: "" },
     { id: "s4-still-ep26b", season: "s4", type: "still", ep: 26, name: "再見，鑰匙萌可", img: "img/s4_stills/ep26_b.jpg", blurb: "第26集〈再見，鑰匙萌可〉", intro: "" },
+
+    // ---- 第五季《魔法甜心》：22 萌可（圖片來自 img/s5/；文案與次序來自已確認 manifest.json）----
+    { id: "s5-m-00", season: "s5", type: "momoke", category: "royal", name: "愛心萌可", img: "img/s5/00_aixin.jpg", blurb: "本季換成手鈴與草莓蛋糕造型，善良又重感情，句尾「啾」！", princess: "s5-p-01" },
+    { id: "s5-m-01", season: "s5", type: "momoke", category: "royal", name: "綿綿萌可", img: "img/s5/01_mianmian.jpg", blurb: "代表棉花糖的皇室萌可，天真單純又愛吃，拿著魔棒與瓦罐，句尾「綿綿」！", princess: "s5-p-02" },
+    { id: "s5-m-02", season: "s5", type: "momoke", category: "royal", name: "軟軟萌可", img: "img/s5/02_ruanruan.jpg", blurb: "代表果凍的皇室萌可，活潑急躁的假小子，拿著帶繩子彈力球，句尾「軟軟」！", princess: "s5-p-03" },
+    { id: "s5-m-03", season: "s5", type: "momoke", category: "royal", name: "閃閃萌可", img: "img/s5/03_shanshan.jpg", blurb: "代表冰淇淋的皇室萌可，積極樂觀又懂得包容，戴甜筒帽、帶著冰淇淋精靈，句尾「閃閃」！", princess: "s5-p-04" },
+    { id: "s5-m-04", season: "s5", type: "momoke", category: "legend", name: "甜甜萌可", img: "img/s5/04_tiantian.jpg", blurb: "代表櫻桃芭菲的傳奇萌可，溫柔甜蜜，拿著愛心魔杖，是甜心水晶球的守護者之一。" },
+    { id: "s5-m-05", season: "s5", type: "momoke", category: "legend", name: "酸酸萌可", img: "img/s5/05_suansuan.jpg", blurb: "代表橙子芭菲的傳奇萌可，高傲清新，拿著星星魔杖，是甜心水晶球的守護者之一。" },
+    { id: "s5-m-06", season: "s5", type: "momoke", category: "villain", name: "泡泡萌可", img: "img/s5/06_paopao.jpg", blurb: "本季反派，甜點是泡泡糖，拿著泡泡糖機，句尾「噗噗」！" },
+    { id: "s5-m-07", season: "s5", type: "momoke", category: "dessert", name: "糖糖萌可", img: "img/s5/07_tangtang.jpg", blurb: "甜心萌可，甜點是糖果，拿著萬聖節糖果籃，代表真誠，句尾「糖糖」！" },
+    { id: "s5-m-08", season: "s5", type: "momoke", category: "dessert", name: "奶油萌可", img: "img/s5/08_naiyou.jpg", blurb: "甜心萌可，甜點是蛋白酥皮，拿著打蛋器，代表裝飾，句尾「奶油」！" },
+    { id: "s5-m-09", season: "s5", type: "momoke", category: "dessert", name: "夾心萌可", img: "img/s5/09_jiaxin.jpg", blurb: "甜心萌可，甜點是夾心餅乾，拿著奶油抹刀，代表親密，句尾「夾心」！" },
+    { id: "s5-m-10", season: "s5", type: "momoke", category: "dessert", name: "甜甜圈萌可", img: "img/s5/10_tiantianquan.jpg", blurb: "甜心萌可，甜點是甜甜圈，拿著甜甜圈，代表精神飽滿，句尾「圈圈」！" },
+    { id: "s5-m-11", season: "s5", type: "momoke", category: "dessert", name: "華夫萌可", img: "img/s5/11_huafu.jpg", blurb: "甜心萌可，甜點是華夫餅，拿著壓餅器，喜歡把東西變扁，句尾「華夫」！" },
+    { id: "s5-m-12", season: "s5", type: "momoke", category: "dessert", name: "棒棒糖萌可", img: "img/s5/12_bangbangtang.jpg", blurb: "甜心萌可，甜點是棒棒糖，拿著風車，代表旋轉，句尾「轉圈」！" },
+    { id: "s5-m-13", season: "s5", type: "momoke", category: "dessert", name: "馬卡龍萌可", img: "img/s5/13_makalong.jpg", blurb: "甜心萌可，甜點是馬卡龍，拿著奶油裱花袋，喜歡改變顏色，句尾「馬卡」！" },
+    { id: "s5-m-14", season: "s5", type: "momoke", category: "dessert", name: "鬆餅萌可", img: "img/s5/14_songbing.jpg", blurb: "甜心萌可，甜點是鬆餅，拿著平底鍋，代表整齊，句尾「鬆鬆」！" },
+    { id: "s5-m-15", season: "s5", type: "momoke", category: "dessert", name: "蛋糕妹妹萌可", img: "img/s5/15_dangao_meimei.jpg", blurb: "甜心萌可，甜點是紙杯蛋糕，與弟弟形影不離，哭的時候會變大；尚不會說話，沒有口頭禪。" },
+    { id: "s5-m-16", season: "s5", type: "momoke", category: "dessert", name: "蛋糕弟弟萌可", img: "img/s5/16_dangao_didi.jpg", blurb: "甜心萌可，甜點是紙杯蛋糕，與妹妹形影不離，哭的時候會變大；尚不會說話，沒有口頭禪。" },
+    { id: "s5-m-17", season: "s5", type: "momoke", category: "dessert", name: "酸奶萌可", img: "img/s5/17_suannai.jpg", blurb: "甜心萌可，甜點是酸奶，拿著木勺與酸奶羊，能讓人入睡，句尾「酸奶」！" },
+    { id: "s5-m-18", season: "s5", type: "momoke", category: "dessert", name: "冰沙萌可", img: "img/s5/18_bingsha.jpg", blurb: "甜心萌可，甜點是冰沙，乘雪橇、戴雪花髮卡，能下雪與冰凍，句尾「冰沙」！" },
+    { id: "s5-m-19", season: "s5", type: "momoke", category: "dessert", name: "布丁萌可", img: "img/s5/19_buding.jpg", blurb: "甜心萌可，甜點是布丁，拿著保溫杯，心軟又脆弱，句尾「布丁」！" },
+    { id: "s5-m-20", season: "s5", type: "momoke", category: "dessert", name: "棉花糖萌可", img: "img/s5/20_mianhuatang.jpg", blurb: "甜心萌可，甜點是棉花軟糖，拿著軟糖玩偶，代表柔軟，句尾「棉花糖」！" },
+    { id: "s5-m-21", season: "s5", type: "momoke", category: "dessert", name: "巧克力萌可", img: "img/s5/21_qiaokeli.jpg", blurb: "甜心萌可，甜點是巧克力，戴巧克力帽子，代表和諧，句尾「巧克力」！" },
+
+    // ---- 第五季：5 公主（圖片來自 img/s5_princess/；夢幻彩虹公主為甜甜＋酸酸雙傳奇合體）----
+    { id: "s5-p-01", season: "s5", type: "princess", name: "甜心公主", royal: "s5-m-00", img: "img/s5_princess/01_tianxin.jpg", blurb: "樂美和愛心萌可一起變身成甜心公主！" },
+    { id: "s5-p-02", season: "s5", type: "princess", name: "棉花糖公主", royal: "s5-m-01", img: "img/s5_princess/02_mianhuatang.jpg", blurb: "樂美和綿綿萌可一起變身成棉花糖公主！" },
+    { id: "s5-p-03", season: "s5", type: "princess", name: "果凍公主", royal: "s5-m-02", img: "img/s5_princess/03_guodong.jpg", blurb: "樂美和軟軟萌可一起變身成果凍公主！" },
+    { id: "s5-p-04", season: "s5", type: "princess", name: "冰淇淋公主", royal: "s5-m-03", img: "img/s5_princess/04_bingqilin.jpg", blurb: "樂美和閃閃萌可一起變身成冰淇淋公主！" },
+    { id: "s5-p-05", season: "s5", type: "princess", name: "夢幻彩虹公主", royals: ["s5-m-04", "s5-m-05"], img: "img/s5_princess/05_menghuan_caihong.jpg", blurb: "樂美和甜甜萌可、酸酸萌可一起變身成夢幻彩虹公主！" },
+
+    // ---- 第五季：52 張劇照（每集 a、b 兩張）。畫冊格子只顯示「第 N 集」；檢視／獲得／輪播分兩行顯示集數與 blurb 裡的官方集名 ----
+    { id: "s5-still-ep01a", season: "s5", type: "still", ep: 1, name: "第1集", img: "img/s5_stills/ep01_a.jpg", blurb: "第1集〈甜心魔法危機！甜心萌可〉", intro: "" },
+    { id: "s5-still-ep01b", season: "s5", type: "still", ep: 1, name: "第1集", img: "img/s5_stills/ep01_b.jpg", blurb: "第1集〈甜心魔法危機！甜心萌可〉", intro: "" },
+    { id: "s5-still-ep02a", season: "s5", type: "still", ep: 2, name: "第2集", img: "img/s5_stills/ep02_a.jpg", blurb: "第2集〈變身！甜心公主〉", intro: "" },
+    { id: "s5-still-ep02b", season: "s5", type: "still", ep: 2, name: "第2集", img: "img/s5_stills/ep02_b.jpg", blurb: "第2集〈變身！甜心公主〉", intro: "" },
+    { id: "s5-still-ep03a", season: "s5", type: "still", ep: 3, name: "第3集", img: "img/s5_stills/ep03_a.jpg", blurb: "第3集〈漂漂亮亮地裝飾吧，奶油！〉", intro: "" },
+    { id: "s5-still-ep03b", season: "s5", type: "still", ep: 3, name: "第3集", img: "img/s5_stills/ep03_b.jpg", blurb: "第3集〈漂漂亮亮地裝飾吧，奶油！〉", intro: "" },
+    { id: "s5-still-ep04a", season: "s5", type: "still", ep: 4, name: "第4集", img: "img/s5_stills/ep04_a.jpg", blurb: "第4集〈夾心餅乾的秘密，夾心萌可！〉", intro: "" },
+    { id: "s5-still-ep04b", season: "s5", type: "still", ep: 4, name: "第4集", img: "img/s5_stills/ep04_b.jpg", blurb: "第4集〈夾心餅乾的秘密，夾心萌可！〉", intro: "" },
+    { id: "s5-still-ep05a", season: "s5", type: "still", ep: 5, name: "第5集", img: "img/s5_stills/ep05_a.jpg", blurb: "第5集〈泡泡萌可與甜心水晶球〉", intro: "" },
+    { id: "s5-still-ep05b", season: "s5", type: "still", ep: 5, name: "第5集", img: "img/s5_stills/ep05_b.jpg", blurb: "第5集〈泡泡萌可與甜心水晶球〉", intro: "" },
+    { id: "s5-still-ep06a", season: "s5", type: "still", ep: 6, name: "第6集", img: "img/s5_stills/ep06_a.jpg", blurb: "第6集〈我也是皇室萌可，圈圈！〉", intro: "" },
+    { id: "s5-still-ep06b", season: "s5", type: "still", ep: 6, name: "第6集", img: "img/s5_stills/ep06_b.jpg", blurb: "第6集〈我也是皇室萌可，圈圈！〉", intro: "" },
+    { id: "s5-still-ep07a", season: "s5", type: "still", ep: 7, name: "第7集", img: "img/s5_stills/ep07_a.jpg", blurb: "第7集〈全部變薄薄吧！華夫萌可！〉", intro: "" },
+    { id: "s5-still-ep07b", season: "s5", type: "still", ep: 7, name: "第7集", img: "img/s5_stills/ep07_b.jpg", blurb: "第7集〈全部變薄薄吧！華夫萌可！〉", intro: "" },
+    { id: "s5-still-ep08a", season: "s5", type: "still", ep: 8, name: "第8集", img: "img/s5_stills/ep08_a.jpg", blurb: "第8集〈轉圈轉圈，棒棒糖萌可！〉", intro: "" },
+    { id: "s5-still-ep08b", season: "s5", type: "still", ep: 8, name: "第8集", img: "img/s5_stills/ep08_b.jpg", blurb: "第8集〈轉圈轉圈，棒棒糖萌可！〉", intro: "" },
+    { id: "s5-still-ep09a", season: "s5", type: "still", ep: 9, name: "第9集", img: "img/s5_stills/ep09_a.jpg", blurb: "第9集〈綿綿萌可和她的朋友們〉", intro: "" },
+    { id: "s5-still-ep09b", season: "s5", type: "still", ep: 9, name: "第9集", img: "img/s5_stills/ep09_b.jpg", blurb: "第9集〈綿綿萌可和她的朋友們〉", intro: "" },
+    { id: "s5-still-ep10a", season: "s5", type: "still", ep: 10, name: "第10集", img: "img/s5_stills/ep10_a.jpg", blurb: "第10集〈五彩繽紛，馬卡龍萌可〉", intro: "" },
+    { id: "s5-still-ep10b", season: "s5", type: "still", ep: 10, name: "第10集", img: "img/s5_stills/ep10_b.jpg", blurb: "第10集〈五彩繽紛，馬卡龍萌可〉", intro: "" },
+    { id: "s5-still-ep11a", season: "s5", type: "still", ep: 11, name: "第11集", img: "img/s5_stills/ep11_a.jpg", blurb: "第11集〈一層一層疊起來，鬆餅萌可〉", intro: "" },
+    { id: "s5-still-ep11b", season: "s5", type: "still", ep: 11, name: "第11集", img: "img/s5_stills/ep11_b.jpg", blurb: "第11集〈一層一層疊起來，鬆餅萌可〉", intro: "" },
+    { id: "s5-still-ep12a", season: "s5", type: "still", ep: 12, name: "第12集", img: "img/s5_stills/ep12_a.jpg", blurb: "第12集〈軟軟萌可的內心是軟軟的〉", intro: "" },
+    { id: "s5-still-ep12b", season: "s5", type: "still", ep: 12, name: "第12集", img: "img/s5_stills/ep12_b.jpg", blurb: "第12集〈軟軟萌可的內心是軟軟的〉", intro: "" },
+    { id: "s5-still-ep13a", season: "s5", type: "still", ep: 13, name: "第13集", img: "img/s5_stills/ep13_a.jpg", blurb: "第13集〈樂美來到甜心小鎮〉", intro: "" },
+    { id: "s5-still-ep13b", season: "s5", type: "still", ep: 13, name: "第13集", img: "img/s5_stills/ep13_b.jpg", blurb: "第13集〈樂美來到甜心小鎮〉", intro: "" },
+    { id: "s5-still-ep14a", season: "s5", type: "still", ep: 14, name: "第14集", img: "img/s5_stills/ep14_a.jpg", blurb: "第14集〈不要哭！蛋糕弟弟萌可，蛋糕妹妹萌可〉", intro: "" },
+    { id: "s5-still-ep14b", season: "s5", type: "still", ep: 14, name: "第14集", img: "img/s5_stills/ep14_b.jpg", blurb: "第14集〈不要哭！蛋糕弟弟萌可，蛋糕妹妹萌可〉", intro: "" },
+    { id: "s5-still-ep15a", season: "s5", type: "still", ep: 15, name: "第15集", img: "img/s5_stills/ep15_a.jpg", blurb: "第15集〈照看寶寶真累呀，圈圈〉", intro: "" },
+    { id: "s5-still-ep15b", season: "s5", type: "still", ep: 15, name: "第15集", img: "img/s5_stills/ep15_b.jpg", blurb: "第15集〈照看寶寶真累呀，圈圈〉", intro: "" },
+    { id: "s5-still-ep16a", season: "s5", type: "still", ep: 16, name: "第16集", img: "img/s5_stills/ep16_a.jpg", blurb: "第16集〈閃閃萌可，絕對不能放棄！〉", intro: "" },
+    { id: "s5-still-ep16b", season: "s5", type: "still", ep: 16, name: "第16集", img: "img/s5_stills/ep16_b.jpg", blurb: "第16集〈閃閃萌可，絕對不能放棄！〉", intro: "" },
+    { id: "s5-still-ep17a", season: "s5", type: "still", ep: 17, name: "第17集", img: "img/s5_stills/ep17_a.jpg", blurb: "第17集〈晚安嘍，哆來咪 酸奶〉", intro: "" },
+    { id: "s5-still-ep17b", season: "s5", type: "still", ep: 17, name: "第17集", img: "img/s5_stills/ep17_b.jpg", blurb: "第17集〈晚安嘍，哆來咪 酸奶〉", intro: "" },
+    { id: "s5-still-ep18a", season: "s5", type: "still", ep: 18, name: "第18集", img: "img/s5_stills/ep18_a.jpg", blurb: "第18集〈冰雪世界的公主，冰沙萌可〉", intro: "" },
+    { id: "s5-still-ep18b", season: "s5", type: "still", ep: 18, name: "第18集", img: "img/s5_stills/ep18_b.jpg", blurb: "第18集〈冰雪世界的公主，冰沙萌可〉", intro: "" },
+    { id: "s5-still-ep19a", season: "s5", type: "still", ep: 19, name: "第19集", img: "img/s5_stills/ep19_a.jpg", blurb: "第19集〈停不下來的舞蹈，布丁舞〉", intro: "" },
+    { id: "s5-still-ep19b", season: "s5", type: "still", ep: 19, name: "第19集", img: "img/s5_stills/ep19_b.jpg", blurb: "第19集〈停不下來的舞蹈，布丁舞〉", intro: "" },
+    { id: "s5-still-ep20a", season: "s5", type: "still", ep: 20, name: "第20集", img: "img/s5_stills/ep20_a.jpg", blurb: "第20集〈軟軟乎乎，棉花糖萌可〉", intro: "" },
+    { id: "s5-still-ep20b", season: "s5", type: "still", ep: 20, name: "第20集", img: "img/s5_stills/ep20_b.jpg", blurb: "第20集〈軟軟乎乎，棉花糖萌可〉", intro: "" },
+    { id: "s5-still-ep21a", season: "s5", type: "still", ep: 21, name: "第21集", img: "img/s5_stills/ep21_a.jpg", blurb: "第21集〈和和氣氣，巧克力帽子〉", intro: "" },
+    { id: "s5-still-ep21b", season: "s5", type: "still", ep: 21, name: "第21集", img: "img/s5_stills/ep21_b.jpg", blurb: "第21集〈和和氣氣，巧克力帽子〉", intro: "" },
+    { id: "s5-still-ep22a", season: "s5", type: "still", ep: 22, name: "第22集", img: "img/s5_stills/ep22_a.jpg", blurb: "第22集〈酸酸甜甜，傳奇萌可〉", intro: "" },
+    { id: "s5-still-ep22b", season: "s5", type: "still", ep: 22, name: "第22集", img: "img/s5_stills/ep22_b.jpg", blurb: "第22集〈酸酸甜甜，傳奇萌可〉", intro: "" },
+    { id: "s5-still-ep23a", season: "s5", type: "still", ep: 23, name: "第23集", img: "img/s5_stills/ep23_a.jpg", blurb: "第23集〈酸酸甜甜，甜心派對〉", intro: "" },
+    { id: "s5-still-ep23b", season: "s5", type: "still", ep: 23, name: "第23集", img: "img/s5_stills/ep23_b.jpg", blurb: "第23集〈酸酸甜甜，甜心派對〉", intro: "" },
+    { id: "s5-still-ep24a", season: "s5", type: "still", ep: 24, name: "第24集", img: "img/s5_stills/ep24_a.jpg", blurb: "第24集〈回來吧，泡泡萌可〉", intro: "" },
+    { id: "s5-still-ep24b", season: "s5", type: "still", ep: 24, name: "第24集", img: "img/s5_stills/ep24_b.jpg", blurb: "第24集〈回來吧，泡泡萌可〉", intro: "" },
+    { id: "s5-still-ep25a", season: "s5", type: "still", ep: 25, name: "第25集", img: "img/s5_stills/ep25_a.jpg", blurb: "第25集〈回家的路，困難重重〉", intro: "" },
+    { id: "s5-still-ep25b", season: "s5", type: "still", ep: 25, name: "第25集", img: "img/s5_stills/ep25_b.jpg", blurb: "第25集〈回家的路，困難重重〉", intro: "" },
+    { id: "s5-still-ep26a", season: "s5", type: "still", ep: 26, name: "第26集", img: "img/s5_stills/ep26_a.jpg", blurb: "第26集〈同心協力！夢幻彩虹公主〉", intro: "" },
+    { id: "s5-still-ep26b", season: "s5", type: "still", ep: 26, name: "第26集", img: "img/s5_stills/ep26_b.jpg", blurb: "第26集〈同心協力！夢幻彩虹公主〉", intro: "" },
     ]
   };
 

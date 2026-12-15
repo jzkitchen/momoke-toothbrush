@@ -18,6 +18,9 @@
  * 第四季《魔法鑰匙》（79 張）：第三季集齊後開放，進度 0/79。沒有變身贈卡；第一次刷牙才抽愛心萌可，
  * 下一張是花神公主；好好／熱情／誠實在第 24 張內連同公主出完；幸運與鑰匙萌可在窗口之後，暮光緊接幸運；
  * 迷宮公主留到奉獻之前；奉獻萌可（s4-m-20）最後。
+ * 第五季《魔法甜心》（79 張）：第四季集齊後開放，進度 0/79。沒有變身贈卡；第一次刷牙才抽愛心萌可，
+ * 下一張是甜心公主；綿綿／軟軟／閃閃在第 24 張內連同公主出完；甜甜、酸酸與 15 隻甜心萌可在窗口之後，
+ * 甜甜與酸酸兩位皆集齊後下一張立即出夢幻彩虹公主；泡泡萌可（s5-m-06）最後。
  * 進度資料格式仍是 schema 2，舊資料不用轉換（news 沒有就當作沒有；新卡為加項，不重設已收集的卡）。
  * 舊格式（schema 1）：days[k] = { m, e, cap, x }，由 migrateState() 轉換。
  */
@@ -412,6 +415,73 @@
   }
 
   /**
+   * 第五季抽卡（早期窗口＋雙傳奇合體公主＋反派最後）：
+   *  1) 若無未收集的非最終卡，回傳 finalItem 泡泡萌可（s5-m-06；已收集則回傳 null）
+   *  2) first（s5-m-00 愛心萌可本季造型；解鎖時不贈送，第一次刷牙才抽出）
+   *  3) 搭檔→公主緊接規則：
+   *     - 單一皇室搭檔（愛心→甜心、綿綿→棉花糖、軟軟→果凍、閃閃→冰淇淋）：已收集該皇室且公主未收集 → 立即回傳公主
+   *     - 雙傳奇搭檔：甜甜（s5-m-04）與酸酸（s5-m-05）兩者皆已收集，且夢幻彩虹公主（s5-p-05）未收集 → 立即回傳 s5-p-05
+   *  4) 早期窗口（前 24 張）：綿綿／軟軟／閃閃與未收集劇照穿插抽出（沿用 drawNextS4 權重與保底），連同公主在窗口內出完；
+   *     早期皇室集齊後若尚未滿 24 張，只抽劇照，將甜甜、酸酸與 15 隻甜心萌可留到窗口之後。
+   *  5) 窗口之後：剩餘非最終、非公主卡（甜甜、酸酸、15 隻甜心萌可、剩餘劇照）平均隨機抽；
+   *     一旦甜甜與酸酸兩位都齊，下一抽由規則 3 立即抽出夢幻彩虹公主；最後第 79 張必為泡泡萌可。
+   */
+  function drawNextS5(collectedIds, rng) {
+    var S5 = season("s5");
+    var have = {};
+    collectedIds.forEach(function (id) { have[id] = true; });
+    var items = seasonItems("s5");
+    var finalId = S5.finalItem;
+    var nonFinal = items.filter(function (it) { return it.id !== finalId; });
+    var uncollectedNonFinal = nonFinal.filter(function (it) { return !have[it.id]; });
+
+    if (!uncollectedNonFinal.length) return have[finalId] ? null : finalId;
+
+    var s5Collected = collectedIds.filter(function (id) { return byId[id] && byId[id].season === "s5"; });
+    var n = s5Collected.length + 1;
+    if (S5.first && n <= S5.first.length && !have[S5.first[n - 1]]) return S5.first[n - 1];
+
+    // 單一皇室搭檔→公主
+    for (var i = s5Collected.length - 1; i >= 0; i--) {
+      var it = byId[s5Collected[i]];
+      if (it && it.category === "royal" && it.princess && !have[it.princess]) return it.princess;
+    }
+    // 雙傳奇搭檔（甜甜＋酸酸）→夢幻彩虹公主
+    for (var j = 0; j < uncollectedNonFinal.length; j++) {
+      var pr = uncollectedNonFinal[j];
+      if (pr.type === "princess" && Array.isArray(pr.royals) && pr.royals.length &&
+          pr.royals.every(function (rid) { return !!have[rid]; })) {
+        return pr.id;
+      }
+    }
+
+    var EARLY = { "s5-m-01": 1, "s5-m-02": 1, "s5-m-03": 1 };
+    var earlyLeft = uncollectedNonFinal.filter(function (it) { return EARLY[it.id]; });
+    var windowEnd = S5.earlyWindow || 24;
+    if (earlyLeft.length) {
+      var slotsLeft = windowEnd - s5Collected.length;
+      var need = earlyLeft.length * 2;
+      var stills = uncollectedNonFinal.filter(function (it) { return it.type === "still"; });
+      if (slotsLeft <= need || !stills.length) return pick(earlyLeft, rng).id;
+      var pool = stills.slice();
+      var copies = Math.max(1, Math.round(stills.length / earlyLeft.length));
+      earlyLeft.forEach(function (r) {
+        for (var k = 0; k < copies; k++) pool.push(r);
+      });
+      return pick(pool, rng).id;
+    }
+
+    if (s5Collected.length < windowEnd) {
+      var stillsOnly = uncollectedNonFinal.filter(function (it) { return it.type === "still"; });
+      if (stillsOnly.length) return pick(stillsOnly, rng).id;
+    }
+
+    var rest = uncollectedNonFinal.filter(function (it) { return it.type !== "princess"; });
+    if (!rest.length) return uncollectedNonFinal[0].id;
+    return pick(rest, rng).id;
+  }
+
+  /**
    * 其他尚未實作特別規則的季度：first → 其餘平均抽 → finalItem 最後。
    */
   function drawNextGeneric(sid, collectedIds, rng) {
@@ -433,6 +503,7 @@
     if (sid === "s2") return drawNextS2(ids, rng);
     if (sid === "s3") return drawNextS3(ids, rng);
     if (sid === "s4") return drawNextS4(ids, rng);
+    if (sid === "s5") return drawNextS5(ids, rng);
     return drawNextGeneric(sid, ids, rng);
   }
 
@@ -681,22 +752,24 @@
 
   /**
    * 音樂：目前收集中的季度的歌；該季未有歌（或已集齊）時，用最近一個已開放而有歌的季度。
-   * kind = "op"（預設，刷牙音樂，有人聲）或 "home"（首頁音樂：該季的 music.home 純音樂版；該季沒有 home 時用該季的 op）。
-   * 聖誕期間（isChristmas，HK 12/12–12/27）：首頁與刷牙都改播該早／晚時段排定的同一首（christmasFor）。
-   * 萬聖節期間（isHalloween，HK 10/28–10/31）：首頁與刷牙都改播 data.js halloween.music（其他日子不變）。
+   * 優先順序：聖誕（HK 12/12–12/27）＞ 萬聖節（HK 10/28–10/31）＞ 當前／最新已開放且有音樂的季度。
+   * - 若該季定義 music.tracks（多曲陣列）：按本地日子（04:00 分界）與早（04:00–15:59）／晚（16:00–03:59）時段
+   *   依序輪播；同一時段內無論 kind 是 "home" 或 "op"／預設都回傳同一首。
+   * - 否則沿用 music.op（刷牙）與 music.home（首頁純音樂；無 home 時改用 op）。
    * 第三個參數 ts 可選（省略則用現在）。
    * 回傳 { src, type, title, duration, season, kind, instrumental } 或 null（kind 為實際使用的曲目）。
    */
   function songFor(state, kind, ts) {
-    if (isChristmas(ts)) {
-      var xmPick = christmasFor(ts);
+    var tNow = ts == null ? Date.now() : ts;
+    if (isChristmas(tNow)) {
+      var xmPick = christmasFor(tNow);
       var cm = xmPick && xmPick.music;
       if (cm && cm.src) {
         return { src: cm.src, type: cm.type || "", title: cm.title || "", duration: cm.duration || 0,
                  season: "christmas", kind: kind === "home" ? "home" : "op", instrumental: !!cm.instrumental };
       }
     }
-    if (isHalloween(ts)) {
+    if (isHalloween(tNow)) {
       var hm = DATA.halloween && DATA.halloween.music;
       if (hm && hm.src) {
         return { src: hm.src, type: hm.type || "", title: hm.title || "", duration: hm.duration || 0,
@@ -710,8 +783,21 @@
       if (!s.open) break;
       var m = s.music;
       if (m) {
-        if (kind === "home" && m.home && m.home.src) best = { season: s.id, kind: "home", t: m.home };
-        else if (m.op && m.op.src) best = { season: s.id, kind: "op", t: m.op };
+        if (Array.isArray(m.tracks) && m.tracks.length) {
+          var list = m.tracks.filter(function (x) { return x && x.src; });
+          if (list.length) {
+            var dk = dayKey(tNow).split("-");
+            var dayNum = Math.floor(Date.UTC(+dk[0], +dk[1] - 1, +dk[2]) / 86400000);
+            var h = new Date(tNow).getHours();
+            var period = (h >= DAY_START_HOUR && h < 16) ? 0 : 1;
+            var idx = ((dayNum * 2 + period) % list.length + list.length) % list.length;
+            best = { season: s.id, kind: kind === "home" ? "home" : "op", t: list[idx] };
+          }
+        } else if (kind === "home" && m.home && m.home.src) {
+          best = { season: s.id, kind: "home", t: m.home };
+        } else if (m.op && m.op.src) {
+          best = { season: s.id, kind: "op", t: m.op };
+        }
       }
       if (s.id === sid) break;
     }
@@ -719,6 +805,33 @@
     var t = best.t;
     return { src: t.src, type: t.type || "", title: t.title || "", duration: t.duration || 0, season: best.season,
              kind: best.kind, instrumental: !!t.instrumental };
+  }
+
+  /**
+   * 主頁吉祥物：聖誕（christmasFor）＞ 萬聖節（DATA.halloween.mascot）＞ 當前顯示季度的 mascot ＞ 預設愛心萌可。
+   * 回傳 { src, alt }。
+   */
+  function mascotFor(state, ts) {
+    var def = { src: "img/s1/01_aixin.jpg", alt: "愛心萌可" };
+    var tNow = ts == null ? Date.now() : ts;
+    if (isChristmas(tNow)) {
+      var xmPick = christmasFor(tNow);
+      if (xmPick && xmPick.mascot && xmPick.mascot.src) {
+        return { src: xmPick.mascot.src, alt: xmPick.mascot.alt || def.alt };
+      }
+    }
+    if (isHalloween(tNow)) {
+      var hw = DATA.halloween;
+      if (hw && hw.mascot && hw.mascot.src) {
+        return { src: hw.mascot.src, alt: hw.mascot.alt || def.alt };
+      }
+    }
+    var sid = displaySeasonId(state);
+    var s = season(sid);
+    if (s && s.mascot && s.mascot.src) {
+      return { src: s.mascot.src, alt: s.mascot.alt || def.alt };
+    }
+    return def;
   }
 
   /**
@@ -757,12 +870,12 @@
     collectedSet: collectedSet, collectedIn: collectedIn, currentSeasonId: currentSeasonId,
     isSeasonComplete: isSeasonComplete, seasonUnlocked: seasonUnlocked, displaySeasonId: displaySeasonId,
     isUatMode: isUatMode, albumSeasonOpen: albumSeasonOpen, albumView: albumView,
-    applyUnlocks: applyUnlocks, pendingNews: pendingNews, clearNews: clearNews, drawNextS1: drawNextS1, drawNextS2: drawNextS2, drawNextS3: drawNextS3, drawNextS4: drawNextS4, drawNext: drawNext,
+    applyUnlocks: applyUnlocks, pendingNews: pendingNews, clearNews: clearNews, drawNextS1: drawNextS1, drawNextS2: drawNextS2, drawNextS3: drawNextS3, drawNextS4: drawNextS4, drawNextS5: drawNextS5, drawNext: drawNext,
     getDay: getDay, validPending: validPending, ensurePending: ensurePending, planBrush: planBrush,
     canEarn: canEarn, brushStartTs: brushStartTs,
     recordBrush: recordBrush, cardsOnDay: cardsOnDay, migrateState: migrateState,
     isHalloween: isHalloween, isChristmas: isChristmas, christmasFor: christmasFor,
-    songFor: songFor, normalizeSettings: normalizeSettings,
+    songFor: songFor, mascotFor: mascotFor, normalizeSettings: normalizeSettings,
     stillGridCaption: stillGridCaption, stillCaption: stillCaption
   };
 });
